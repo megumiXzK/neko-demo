@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>虹咲找猫 Demo</title>
+<meta name="claude:search" content="A fan-made scavenger hunt mini game where players scan QR codes hidden around a venue to collect three cartoon cats into a collection book. Each cat has its own catch rule: one is caught instantly, one is asleep and must be scanned again later, one asks a question first. Bright white page with a rainbow stripe and colourful cat cards, similar to a location-based collecting game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15131b);--ink:light-dark(#1d1a24,#f3f0f8);--mute:light-dark(#6a6477,#aaa4b6);--card:light-dark(#f5f3f9,#211e2a);--sil:light-dark(#d8d4e1,#3b3747);--line:light-dark(#e6e2ee,#2f2b3a);--accent:#ff4f9a;--rainbow:linear-gradient(90deg,#ED7D95,#E7D600,#01B7ED,#485EC6,#FF5800,#A664A0,#D81C2F,#84C36E,#9CA5B9,#37B484,#F8C8C4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2,.fun{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;min-height:44px;border-radius:999px;border:0;padding:10px 20px;cursor:pointer;background:var(--ink);color:var(--bg);font-weight:700}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stripe{height:10px;background:var(--rainbow)}
+header{padding:22px 0 8px}
+header .row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,8vw,48px)}
+header p{margin:6px 0 0;color:var(--mute)}
+.count{font-family:"ZCOOL KuaiLe",sans-serif;font-size:34px;line-height:1}
+.count small{font-size:18px;color:var(--mute)}
+.bar{display:flex;gap:6px;margin:14px 0 4px}
+.bar i{flex:1;height:12px;border-radius:6px;background:var(--sil);transition:background .4s}
+</style>
+<div class="stripe"></div>
+<header class="wrap">
+  <div class="row">
+    <div>
+      <h1>虹咲找猫</h1>
+      <p>扫描场馆里藏着的二维码，把猫咪收进图鉴</p>
+    </div>
+    <div class="count" id="count">0<small> / 3</small></div>
+  </div>
+  <div class="bar" id="bar"></div>
+</header>
+
+<style>
+#home,#meet{padding:12px 0 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:10px}
+.card{background:var(--card);border-radius:22px;padding:14px 16px 18px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.card svg{width:150px;height:150px}
+.card h2{font-size:26px;margin-top:2px}
+.card .jp{color:var(--mute);font-size:14px}
+.card .hint{font-size:15px;margin:8px 0 0}
+.card .rule{font-size:13px;color:var(--mute);margin-top:6px}
+.card.got{background:color-mix(in srgb,var(--c) 22%,var(--card))}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin-top:8px;background:var(--c);color:#fff}
+.done{margin-top:18px;border-radius:22px;padding:18px;background:var(--rainbow);color:#fff;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.done h2{font-size:32px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;align-items:center}
+details{margin-top:18px;color:var(--mute);font-size:14px}
+details a{display:inline-block;margin:6px 12px 0 0;color:var(--ink)}
+summary{cursor:pointer;min-height:32px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+</style>
+<main class="wrap">
+  <section id="home">
+    <div class="grid" id="grid"></div>
+    <div id="done"></div>
+    <div class="tools">
+      <button class="ghost" id="reset">重置进度</button>
+    </div>
+    <details>
+      <summary>测试用：不扫码直接触发</summary>
+      <div id="dev"></div>
+    </details>
+    <p class="note">同人 Demo。猫咪造型为原创绘制；进度只保存在你这台手机的浏览器里。</p>
+  </section>
+
+<style>
+.stage{border-radius:26px;padding:22px 18px 26px;background:color-mix(in srgb,var(--c) 26%,var(--bg));text-align:center;position:relative;overflow:hidden}
+.stage svg{width:min(240px,62vw);height:auto;display:block;margin:0 auto}
+.stage.pop svg{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+.stage.sleep svg{animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.03,.97)}}
+.say{background:var(--bg);color:var(--ink);border-radius:18px;padding:12px 16px;margin:14px auto 0;max-width:460px;font-size:17px}
+.say b{color:var(--accent)}
+.stage h2{font-size:clamp(28px,7vw,40px);margin-top:6px}
+.choices{display:grid;gap:10px;max-width:420px;margin:16px auto 0}
+.choices button{background:var(--bg);color:var(--ink);border:2px solid color-mix(in srgb,var(--c) 60%,transparent)}
+.timer{font-family:"ZCOOL KuaiLe",sans-serif;font-size:44px;margin-top:8px}
+.back{margin-top:18px;text-align:center}
+</style>
+  <section id="meet" hidden></section>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(10,8,16,.5);display:grid;place-items:center;padding:18px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg div{background:var(--bg);border-radius:22px;padding:20px;max-width:340px;text-align:center}
+.dlg p{margin:0 0 16px}
+.dlg .tools{justify-content:center;margin:0}
+</style>
+<div class="dlg" id="dlg" hidden><div><p>确定要清空图鉴，从头再来吗？</p><div class="tools"><button class="ghost" id="no">取消</button><button id="yes">清空</button></div></div></div>
+
+<script>
+{
+const WAIT = 15000; // 彼方猫要睡多久（毫秒），demo 用 15 秒
+const CATS = [
+  {id:'rina', hash:'rina-7q4', name:'璃奈猫', jp:'りなにゃん', c:'#9CA5B9',
+   hint:'藏在屏幕光最亮的地方', rule:'扫到就能抓到', acc:'rina'},
+  {id:'kanata', hash:'kanata-m2x', name:'彼方猫', jp:'かなたにゃん', c:'#A664A0',
+   hint:'藏在最适合睡午觉的角落', rule:'它在睡觉，要过一会儿再扫一次', acc:'kanata'},
+  {id:'kasumi', hash:'kasumi-k9z', name:'かすみ猫', jp:'かすみにゃん', c:'#E7D600',
+   hint:'藏在全场最可爱的地方（镜子前面？）', rule:'得先回答它的问题', acc:'kasumi'}
+];
+const KEY = 'nijineko-demo-v1';
+let mem = {caught:{}, kSeen:0};
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.caught) mem = s; }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(mem)); }catch(e){} }
+
+function catSVG(cat, sil){
+  const C = sil ? 'var(--sil)' : cat.c, a = sil ? '' : cat.acc;
+  const sleep = a === 'kanata';
+  let s = '<svg viewBox="0 0 120 120" role="img" aria-label="' + (sil ? '还没找到的猫' : cat.name) + '">';
+  if(a === 'kanata') s += '<ellipse cx="60" cy="110" rx="44" ry="8" fill="#e9d8ee"/>';
+  s += '<path d="M86 94q24-4 18-28" stroke="'+C+'" stroke-width="9" fill="none" stroke-linecap="round"/>'
+     + '<ellipse cx="60" cy="90" rx="30" ry="21" fill="'+C+'"/>'
+     + '<path d="M37 42L35 15l22 15zM83 42l2-27-22 15z" fill="'+C+'"/>'
+     + '<circle cx="60" cy="54" r="27" fill="'+C+'"/>';
+  if(sil) return s + '<text x="60" y="66" text-anchor="middle" font-size="34" font-weight="700" fill="var(--bg)">?</text></svg>';
+  s += '<path d="M41 35l-1-13 11 8zM79 35l1-13-11 8z" fill="#ffd3de"/>'
+     + '<ellipse cx="60" cy="94" rx="16" ry="11" fill="#fff" opacity=".45"/>';
+  s += sleep
+     ? '<path d="M45 55q5 4 10 0M65 55q5 4 10 0" stroke="#2a2233" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+     : '<circle cx="50" cy="54" r="3.8" fill="#2a2233"/><circle cx="70" cy="54" r="3.8" fill="#2a2233"/><circle cx="51.3" cy="52.6" r="1.2" fill="#fff"/><circle cx="71.3" cy="52.6" r="1.2" fill="#fff"/>';
+  s += '<path d="M57 61h6l-3 3z" fill="#e8768f"/><path d="M60 64q-3 4-6 2M60 64q3 4 6 2" stroke="#2a2233" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+     + '<path d="M38 60h-12M38 64l-11 3M82 60h12M82 64l11 3" stroke="#2a2233" stroke-width="1.3" opacity=".5"/>';
+  if(a === 'rina') s += '<rect x="35" y="38" width="50" height="34" rx="5" fill="#fff" stroke="#d9dbe4" stroke-width="1.5"/>'
+     + '<path d="M44 54l5-6 5 6M66 54l5-6 5 6" stroke="#ff5fa2" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+     + '<path d="M53 61q7 7 14 0" stroke="#ff5fa2" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+     + '<circle cx="37" cy="72" r="5" fill="'+C+'"/><circle cx="83" cy="72" r="5" fill="'+C+'"/>';
+  if(a === 'kanata') s += '<text x="88" y="32" font-size="14" font-weight="700" fill="'+C+'">z</text><text x="98" y="18" font-size="19" font-weight="700" fill="'+C+'">Z</text>';
+  if(a === 'kasumi') s += '<path d="M27 22l12 7-12 7zM51 22l-12 7 12 7z" fill="#ff8fb3"/><circle cx="39" cy="29" r="3.4" fill="#ff5f96"/>'
+     + '<path d="M95 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffb800"/>';
+  return s + '</svg>';
+}
+
+const $ = id => document.getElementById(id);
+const got = c => !!mem.caught[c.id];
+let tick = 0;
+
+function header(){
+  const n = CATS.filter(got).length;
+  $('count').innerHTML = n + '<small> / ' + CATS.length + '</small>';
+  $('bar').innerHTML = CATS.map(c => '<i style="' + (got(c) ? 'background:' + c.c : '') + '"></i>').join('');
+}
+
+function home(){
+  $('meet').hidden = true; $('home').hidden = false;
+  $('grid').innerHTML = CATS.map(c => got(c)
+    ? '<div class="card got" style="--c:'+c.c+'">' + catSVG(c) + '<h2>'+c.name+'</h2><div class="jp">'+c.jp+'</div><span class="tag">已收集</span></div>'
+    : '<div class="card">' + catSVG(c, true) + '<h2>？？？</h2><p class="hint">提示：'+c.hint+'</p><div class="rule">'+c.rule+'</div></div>'
+  ).join('');
+  $('done').innerHTML = CATS.every(got)
+    ? '<div class="done"><h2>全部集齐！</h2><p style="margin:6px 0 0">3 只猫都在你的图鉴里了</p></div>' : '';
+}
+
+function stage(c, cls, inner){
+  $('home').hidden = true; $('meet').hidden = false;
+  $('meet').innerHTML = '<div class="stage ' + cls + '" style="--c:'+c.c+'">' + inner + '</div>'
+    + '<div class="back"><button class="ghost" data-home>回到图鉴</button></div>';
+}
+
+function caught(c, line){
+  if(!got(c)){ mem.caught[c.id] = Date.now(); save(); }
+  header();
+  const all = CATS.every(got);
+  stage(c, 'pop', catSVG(c) + '<h2>抓到了 ' + c.name + '！</h2>'
+    + '<div class="say">' + line + (all ? '<br><b>3 只猫全部集齐！</b>' : '') + '</div>');
+}
+
+function meet(c){
+  if(got(c)) return stage(c, '', catSVG(c) + '<h2>' + c.name + '</h2><div class="say">它已经在你的图鉴里了，去找别的猫吧！</div>');
+  if(c.id === 'rina') return caught(c, '璃奈ちゃんボード「<b>にっこりん</b>」！<br>璃奈猫举着板子跳进了你的图鉴。');
+  if(c.id === 'kasumi'){
+    stage(c, '', catSVG(c) + '<h2>野生的かすみ猫出现了</h2><div class="say">“你觉得かすみん可爱吗？”</div>'
+      + '<div class="choices"><button data-k="0">嗯……还行吧</button><button data-k="1">かすみん世界第一可爱！</button><button data-k="2">我更喜欢はんぺん</button></div>');
+    return;
+  }
+  if(c.id === 'kanata'){
+    const now = Date.now();
+    if(!mem.kSeen){ mem.kSeen = now; save(); }
+    const left = WAIT - (now - mem.kSeen);
+    if(left <= 0) return caught(c, '“唔……早上好～”<br>彼方猫揉揉眼睛，慢吞吞地跟你走了。');
+    stage(c, 'sleep', catSVG(c) + '<h2>彼方猫在睡觉……</h2><div class="say">现在叫不醒它。过一会儿<b>再扫一次这个二维码</b>吧。</div><div class="timer" id="t"></div>');
+    const run = () => {
+      const r = Math.ceil((WAIT - (Date.now() - mem.kSeen)) / 1000), t = $('t');
+      if(!t) return clearInterval(tick);
+      if(r > 0) t.textContent = r + ' 秒';
+      else { t.textContent = '它好像醒了！'; t.style.fontSize = '28px'; clearInterval(tick); }
+    };
+    run(); tick = setInterval(run, 250);
+  }
+}
+
+function route(){
+  clearInterval(tick);
+  const h = location.hash.slice(1), c = CATS.find(x => x.hash === h);
+  header();
+  if(c) meet(c); else home();
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.hasAttribute('data-home')){ location.hash = 'home'; return; }
+  if(b.dataset.k !== undefined){
+    const c = CATS.find(x => x.id === 'kasumi');
+    if(b.dataset.k === '1') return caught(c, '“哼哼～算你有眼光！”<br>かすみ猫心满意足地跳进了你的图鉴。');
+    $('meet').querySelector('.say').innerHTML = b.dataset.k === '0'
+      ? '“还行？！再给你一次机会！”' : '“哼！はんぺん是很可爱啦……但是！”';
+  }
+  if(b.id === 'reset') $('dlg').hidden = false;
+  if(b.id === 'no') $('dlg').hidden = true;
+  if(b.id === 'yes'){ mem = {caught:{}, kSeen:0}; save(); $('dlg').hidden = true; route(); }
+});
+
+$('dev').innerHTML = CATS.map(c => '<a href="#' + c.hash + '">' + c.name + '</a>').join('');
+window.addEventListener('hashchange', route);
+load(); route();
+}
+</script>
+</body>
+</html>
